@@ -1,0 +1,15 @@
+name: PrimeWorldNPC
+version: 1.0.0
+main: ua.primeworld.npc.PrimeWorldNPC
+api-version: 1.16
+author: PRIMEWORLD
+description: Custom player NPCs for PRIMEWORLD
+commands:
+  pwnpc:
+    description: Manage PRIMEWORLD NPCs
+    usage: /pwnpc
+permissions:
+  primeworldnpc.admin:
+    default: op
+  primeworldnpc.bypass:
+    default: op
