@@ -18,6 +18,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -52,6 +53,13 @@ public class PrimeWorldNPC extends JavaPlugin implements Listener, CommandExecut
             inject(e.getPlayer());
             for (EntityPlayer npc : live.values()) sendSpawn(e.getPlayer(), npc);
         }}, 20L);
+    }
+
+    @EventHandler public void onHubCommands(PlayerCommandPreprocessEvent e) {
+        if (e.getPlayer().getWorld().getName().equalsIgnoreCase(getConfig().getString("hub-world", "hub")) && !e.getPlayer().hasPermission("primeworldnpc.bypass")) {
+            e.setCancelled(true);
+            e.getPlayer().sendMessage(color(getConfig().getString("blocked-world-message", "&cУ хабі ця команда недоступна.")));
+        }
     }
 
     @EventHandler public void onQuit(PlayerQuitEvent e) {
@@ -153,8 +161,8 @@ public class PrimeWorldNPC extends JavaPlugin implements Listener, CommandExecut
     @Override public boolean onCommand(CommandSender sender,Command command,String label,String[] a) {
         if(!(sender instanceof Player) || !sender.hasPermission("primeworldnpc.admin")) {sender.sendMessage(color("&cНедостатньо прав."));return true;}
         Player p=(Player)sender;
-        if(a.length==0){p.sendMessage(color("&dPrimeWorldNPC &7| /pwnpc create <id> <name>"));p.sendMessage(color("&7/pwnpc remove <id> | move <id> | action <id> <spawn|back|none>"));p.sendMessage(color("&7/pwnpc skin <id> <texture> <signature>"));p.sendMessage(color("&7/pwnpc list"));return true;}
-        if("list".equalsIgnoreCase(a[0])) {p.sendMessage(color("&dNPC: &f"+getConfig().getConfigurationSection("npcs").getKeys(false)));return true;}
+        if(a.length==0){p.sendMessage(color("&dPrimeWorldNPC &7| /pwnpc create <id> <name>"));p.sendMessage(color("&7/pwnpc remove <id> | move <id> | rename <id> <name>"));p.sendMessage(color("&7/pwnpc action <id> <spawn|back|none>"));p.sendMessage(color("&7/pwnpc skin <id> <texture> <signature>"));p.sendMessage(color("&7/pwnpc list"));return true;}
+        if("list".equalsIgnoreCase(a[0])) {org.bukkit.configuration.ConfigurationSection sec=getConfig().getConfigurationSection("npcs");p.sendMessage(color("&dNPC: &f"+(sec==null?"немає":sec.getKeys(false))));return true;}
         if(a.length>=3 && "create".equalsIgnoreCase(a[0])) {
             String id=a[1].toLowerCase(Locale.ROOT);
             if(getConfig().contains("npcs."+id)){p.sendMessage(color("&cТакий NPC вже існує."));return true;}
@@ -164,7 +172,7 @@ public class PrimeWorldNPC extends JavaPlugin implements Listener, CommandExecut
             EntityPlayer npc=live.remove(a[1]);if(npc!=null)removeNpcPackets(npc);
             getConfig().set("npcs."+a[1],null);saveConfig();p.sendMessage(color("&aNPC видалено."));return true;
         }
-        if(a.length>=2 && "move".equalsIgnoreCase(a[0])) {
+        if(a.length>=2 && "rename".equalsIgnoreCase(a[0])) {\n            if(!getConfig().contains("npcs."+a[1])) {p.sendMessage(color("&cNPC не знайдено."));return true;}\n            if(a.length<3) {p.sendMessage(color("&cВикористання: /pwnpc rename <id> <name>"));return true;}\n            getConfig().set("npcs."+a[1]+".name",a[2]);saveConfig();EntityPlayer old=live.remove(a[1]);if(old!=null)removeNpcPackets(old);spawnNpc(a[1]);p.sendMessage(color("&aІм\u0027я NPC змінено."));return true;\n        }\n        if(a.length>=2 && "move".equalsIgnoreCase(a[0])) {
             EntityPlayer npc=live.remove(a[1]);if(npc!=null)removeNpcPackets(npc);
             getConfig().set("npcs."+a[1]+".location",serialize(p.getLocation()));saveConfig();spawnNpc(a[1]);p.sendMessage(color("&aNPC переміщено."));return true;
         }
