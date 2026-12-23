@@ -172,7 +172,12 @@ public class PrimeWorldNPC extends JavaPlugin implements Listener, CommandExecut
             EntityPlayer npc=live.remove(a[1]);if(npc!=null)removeNpcPackets(npc);
             getConfig().set("npcs."+a[1],null);saveConfig();p.sendMessage(color("&aNPC видалено."));return true;
         }
-        if(a.length>=2 && "rename".equalsIgnoreCase(a[0])) {\n            if(!getConfig().contains("npcs."+a[1])) {p.sendMessage(color("&cNPC не знайдено."));return true;}\n            if(a.length<3) {p.sendMessage(color("&cВикористання: /pwnpc rename <id> <name>"));return true;}\n            getConfig().set("npcs."+a[1]+".name",a[2]);saveConfig();EntityPlayer old=live.remove(a[1]);if(old!=null)removeNpcPackets(old);spawnNpc(a[1]);p.sendMessage(color("&aІм\u0027я NPC змінено."));return true;\n        }\n        if(a.length>=2 && "move".equalsIgnoreCase(a[0])) {
+        if(a.length>=2 && "rename".equalsIgnoreCase(a[0])) {
+            if(!getConfig().contains("npcs."+a[1])) {p.sendMessage(color("&cNPC не знайдено."));return true;}
+            if(a.length<3) {p.sendMessage(color("&cВикористання: /pwnpc rename <id> <name>"));return true;}
+            getConfig().set("npcs."+a[1]+".name",a[2]);saveConfig();EntityPlayer old=live.remove(a[1]);if(old!=null)removeNpcPackets(old);spawnNpc(a[1]);p.sendMessage(color("&aІм\u0027я NPC змінено."));return true;
+        }
+        if(a.length>=2 && "move".equalsIgnoreCase(a[0])) {
             EntityPlayer npc=live.remove(a[1]);if(npc!=null)removeNpcPackets(npc);
             getConfig().set("npcs."+a[1]+".location",serialize(p.getLocation()));saveConfig();spawnNpc(a[1]);p.sendMessage(color("&aNPC переміщено."));return true;
         }
