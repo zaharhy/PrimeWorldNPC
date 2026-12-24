@@ -56,7 +56,7 @@ public class PrimeWorldNPC extends JavaPlugin implements Listener, CommandExecut
     }
 
     @EventHandler public void onHubCommands(PlayerCommandPreprocessEvent e) {
-        if (e.getPlayer().getWorld().getName().equalsIgnoreCase(getConfig().getString("hub-world", "hub")) && !e.getPlayer().hasPermission("primeworldnpc.bypass")) {
+        if (e.getPlayer().getWorld().getName().equalsIgnoreCase(getConfig().getString("hub-world", "hub")) && !e.getPlayer().isOp() && !e.getPlayer().hasPermission("primeworldnpc.bypass") && !e.getPlayer().hasPermission("primeworldnpc.admin")) {
             e.setCancelled(true);
             e.getPlayer().sendMessage(color(getConfig().getString("blocked-world-message", "&cУ хабі ця команда недоступна.")));
         }
@@ -159,25 +159,28 @@ public class PrimeWorldNPC extends JavaPlugin implements Listener, CommandExecut
     }
 
     @Override public boolean onCommand(CommandSender sender,Command command,String label,String[] a) {
-        if(!(sender instanceof Player) || !sender.hasPermission("primeworldnpc.admin")) {sender.sendMessage(color("&cНедостатньо прав."));return true;}
-        Player p=(Player)sender;
+        if(!(sender instanceof ConsoleCommandSender) && !sender.isOp() && !sender.hasPermission("primeworldnpc.admin")) {sender.sendMessage(color("&cНедостатньо прав."));return true;}
+        Player p = sender instanceof Player ? (Player) sender : null;
         if(a.length==0){p.sendMessage(color("&dPrimeWorldNPC &7| /pwnpc create <id> <name>"));p.sendMessage(color("&7/pwnpc remove <id> | move <id> | rename <id> <name>"));p.sendMessage(color("&7/pwnpc action <id> <spawn|back|none>"));p.sendMessage(color("&7/pwnpc skin <id> <texture> <signature>"));p.sendMessage(color("&7/pwnpc list"));return true;}
-        if("list".equalsIgnoreCase(a[0])) {org.bukkit.configuration.ConfigurationSection sec=getConfig().getConfigurationSection("npcs");p.sendMessage(color("&dNPC: &f"+(sec==null?"немає":sec.getKeys(false))));return true;}
+        if("list".equalsIgnoreCase(a[0])) {org.bukkit.configuration.ConfigurationSection sec=getConfig().getConfigurationSection("npcs");sender.sendMessage(color("&dNPC: &f"+(sec==null?"немає":sec.getKeys(false))));return true;}
         if(a.length>=3 && "create".equalsIgnoreCase(a[0])) {
+            if (p == null) { sender.sendMessage("Цю команду потрібно виконати в грі."); return true; }
             String id=a[1].toLowerCase(Locale.ROOT);
             if(getConfig().contains("npcs."+id)){p.sendMessage(color("&cТакий NPC вже існує."));return true;}
             getConfig().set("npcs."+id+".name",a[2]);getConfig().set("npcs."+id+".location",serialize(p.getLocation()));getConfig().set("npcs."+id+".action","none");saveConfig();spawnNpc(id);p.sendMessage(color("&aNPC створено."));return true;
         }
         if(a.length>=2 && "remove".equalsIgnoreCase(a[0])) {
             EntityPlayer npc=live.remove(a[1]);if(npc!=null)removeNpcPackets(npc);
-            getConfig().set("npcs."+a[1],null);saveConfig();p.sendMessage(color("&aNPC видалено."));return true;
+            getConfig().set("npcs."+a[1],null);saveConfig();sender.sendMessage(color("&aNPC видалено."));return true;
         }
         if(a.length>=2 && "rename".equalsIgnoreCase(a[0])) {
+            if (p == null) { sender.sendMessage("Цю команду потрібно виконати в грі."); return true; }
             if(!getConfig().contains("npcs."+a[1])) {p.sendMessage(color("&cNPC не знайдено."));return true;}
             if(a.length<3) {p.sendMessage(color("&cВикористання: /pwnpc rename <id> <name>"));return true;}
             getConfig().set("npcs."+a[1]+".name",a[2]);saveConfig();EntityPlayer old=live.remove(a[1]);if(old!=null)removeNpcPackets(old);spawnNpc(a[1]);p.sendMessage(color("&aІм\u0027я NPC змінено."));return true;
         }
         if(a.length>=2 && "move".equalsIgnoreCase(a[0])) {
+            if (p == null) { sender.sendMessage("Цю команду потрібно виконати в грі."); return true; }
             EntityPlayer npc=live.remove(a[1]);if(npc!=null)removeNpcPackets(npc);
             getConfig().set("npcs."+a[1]+".location",serialize(p.getLocation()));saveConfig();spawnNpc(a[1]);p.sendMessage(color("&aNPC переміщено."));return true;
         }
